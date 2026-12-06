@@ -180,13 +180,25 @@ def resolve_spec_held(spec: str, stats: dict[str, Any], state: dict[str, Any]) -
 
     ``state`` is a mutable dict the caller keeps across calls, holding::
 
-        {"games": {perf: int}, "values": {token: str}}
+        {"user": str, "games": {perf: int}, "values": {token: str}}
+
+    Held values are dropped whenever the tracked user changes, so switching
+    username shows the new user's numbers immediately instead of holding the
+    previous user's puzzle rating.
     """
-    items = resolve_spec(spec, stats)
-    perfs = (stats.get("user") or {}).get("perfs") or {}
+    user = stats.get("user") or {}
+    perfs = user.get("perfs") or {}
+
+    current_user = user.get("username") or user.get("id")
+    if state.get("user") != current_user:
+        # First call, or the tracked user changed -> forget anything we held.
+        state.clear()
+        state["user"] = current_user
+
     games_seen: dict[str, int] = state.setdefault("games", {})
     held_values: dict[str, str] = state.setdefault("values", {})
 
+    items = resolve_spec(spec, stats)
     for item in items:
         perf = puzzle_perf_of(item["token"])
         if perf is None:
