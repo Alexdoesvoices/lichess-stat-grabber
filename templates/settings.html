@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set your Lichess username · Lichess Stats</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">♟ Lichess Stat Grabber</a>
+  </header>
+
+  <main class="container narrow">
+    <section class="card">
+      <h1>{% if configured_username %}Change username{% else %}Welcome!{% endif %}</h1>
+      <p class="muted">
+        {% if configured_username %}
+          Currently showing stats for <strong>{{ configured_username }}</strong>. Enter a different
+          Lichess username below. It will be validated and remembered for future launches.
+        {% else %}
+          Enter your Lichess username. It will be validated and remembered for future launches,
+          and you can change it here at any time.
+        {% endif %}
+      </p>
+
+      {% if error %}
+        <p class="form-error">{{ error }}</p>
+      {% endif %}
+
+      <form action="{{ url_for('set_username') }}" method="post" class="setup-form">
+        <input type="text" name="username" placeholder="Lichess username" autofocus
+               autocomplete="off" spellcheck="false" required>
+        <button type="submit" class="button">Save</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

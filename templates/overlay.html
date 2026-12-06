@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ spec }}</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: {{ bg }};
+      overflow: hidden;
+    }
+    body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-weight: 800;
+      color: {{ color }};
+      font-size: {{ size }}px;
+      line-height: 1.2;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+      -webkit-font-smoothing: antialiased;
+    }
+    .stats {
+      display: inline-flex;
+      gap: 0.9em;
+      padding: 0.25em 0.5em;
+      align-items: baseline;
+    }
+    .stats.column {
+      flex-direction: column;
+      gap: 0.35em;
+      align-items: flex-start;
+    }
+    .stat {
+      display: inline-flex;
+      gap: 0.4em;
+      align-items: baseline;
+      white-space: nowrap;
+    }
+    {% if not show_label %}
+    .stat .label { display: none; }
+    {% endif %}
+    .stat .label {
+      font-weight: 600;
+      opacity: 0.7;
+    }
+    .stat .label::after { content: ":"; }
+    .stat .value { font-variant-numeric: tabular-nums; }
+    .stat.error .value { color: #ff6b6b; }
+    .empty { opacity: 0.85; font-weight: 600; }
+  </style>
+</head>
+<body>
+  {% if error %}
+    <div class="stats"><div class="stat error"><span class="value">{{ error }}</span></div></div>
+  {% elif items %}
+    <div class="stats {{ layout }}">
+      {% for item in items %}
+        <div class="stat{% if item.error %} error{% endif %}">
+          <span class="label">{{ item.label }}</span>
+          <span class="value" data-token="{{ item.token }}">{{ item.value }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="stats"><div class="stat"><span class="value empty">No stats for "{{ spec }}"</span></div></div>
+  {% endif %}
+
+  {% if not error %}
+  <script>
+    (function () {
+      const jsonEndpoint = {{ json_endpoint | tojson }};
+      const eventsEndpoint = {{ events_endpoint | tojson }};
+      const refreshSeconds = {{ refresh }};
+
+      function apply(items) {
+        for (const item of items) {
+          const el = document.querySelector('[data-token="' + CSS.escape(item.token) + '"]');
+          if (el) el.textContent = item.value;
+        }
+      }
+
+      async function pollOnce() {
+        try {
+          const resp = await fetch(jsonEndpoint, { cache: 'no-store' });
+          const data = await resp.json();
+          if (data && data.items) apply(data.items);
+        } catch (err) {
+          /* keep showing the last good values on transient failures */
+        }
+      }
+
+      // Push updates: the server notifies us the moment a stat changes.
+      if (window.EventSource) {
+        const source = new EventSource(eventsEndpoint);
+        source.onmessage = function (event) {
+          try {
+            const data = JSON.parse(event.data);
+            if (data && data.items) apply(data.items);
+          } catch (err) {
+            /* ignore an unparseable frame */
+          }
+        };
+        // onerror: EventSource reconnects automatically; nothing to do.
+      }
+
+      // Optional safety-net polling, or a fallback if SSE is unavailable.
+      if (refreshSeconds > 0) {
+        setInterval(pollOnce, refreshSeconds * 1000);
+      } else if (!window.EventSource) {
+        setInterval(pollOnce, 30000);
+      }
+    })();
+  </script>
+  {% endif %}
+</body>
+</html>

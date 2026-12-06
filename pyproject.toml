@@ -1,0 +1,15 @@
+[project]
+name = "lichess-stat-grabber"
+version = "0.1.0"
+description = "A local web dashboard that displays a Lichess player's stats."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "berserk>=0.14.0",
+    "flask>=3.1.3",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller",
+]

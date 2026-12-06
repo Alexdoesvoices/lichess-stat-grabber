@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if user %}{{ user.username }} · Lichess Stats{% else %}Lichess Stats{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">♟ Lichess Stat Grabber</a>
+    <a class="settings-link" href="{{ url_for('settings') }}">
+      {% if configured_username %}Change user{% else %}Set up{% endif %}
+    </a>
+  </header>
+
+  <main class="container">
+    {% if error %}
+      <section class="card error-card">
+        <h2>Couldn't load stats</h2>
+        <p>{{ error }}</p>
+        <p><a class="button" href="{{ url_for('settings') }}">Change username</a></p>
+      </section>
+    {% elif not user %}
+      <section class="card">
+        <h2>No username configured</h2>
+        <p><a class="button" href="{{ url_for('settings') }}">Set your Lichess username</a></p>
+      </section>
+    {% else %}
+      <section class="profile card">
+        <div class="profile-head">
+          <h1>
+            {% if user.title %}<span class="title">{{ user.title }}</span>{% endif %}
+            {{ user.username }}
+            {% if user.patron %}<span class="badge online">patron</span>{% endif %}
+          </h1>
+          <a class="button ghost" href="{{ user.url }}" target="_blank" rel="noopener">View on Lichess</a>
+        </div>
+        {% if user.profile and user.profile.bio %}
+          <p class="bio">{{ user.profile.bio | e | replace('\n', '<br>') | safe }}</p>
+        {% endif %}
+        <dl class="meta">
+          {% if user.profile and user.profile.country %}
+            <div><dt>Country</dt><dd>{{ user.profile.flag }} {{ user.profile.country }}</dd></div>
+          {% endif %}
+          {% if user.createdAt %}
+            <div><dt>Joined</dt><dd>{{ user.createdAt | human_date }}</dd></div>
+          {% endif %}
+          {% if user.seenAt %}
+            <div><dt>Last seen</dt><dd>{{ user.seenAt | human_date }}</dd></div>
+          {% endif %}
+          {% if user.playTime %}
+            <div><dt>Time played</dt><dd>{{ user.playTime | play_time }}</dd></div>
+          {% endif %}
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>OBS overlays</h2>
+        <p class="muted">
+          Add a <strong>Browser</strong> source in OBS pointing at any of these URLs.
+          Combine stats with <code>+</code> and tweak the look with query options.
+        </p>
+        <ul class="tokens">
+          {% for token in example_tokens %}
+            <li><a href="/{{ token }}" target="_blank" rel="noopener">{{ token }}</a></li>
+          {% endfor %}
+        </ul>
+        <p class="muted">
+          Multiple stats: <code>/puzzle_rating+blitz_rating</code><br>
+          Options: <code>?size=48&amp;color=%23ffffff&amp;layout=row&amp;label=0&amp;refresh=30&amp;bg=transparent</code>
+        </p>
+      </section>
+
+      {% if user.count %}
+      <section class="card">
+        <h2>Games overview</h2>
+        <div class="counts">
+          <div class="count"><span class="num">{{ user.count.all }}</span><span class="lbl">Total</span></div>
+          <div class="count win"><span class="num">{{ user.count.win }}</span><span class="lbl">Wins</span></div>
+          <div class="count loss"><span class="num">{{ user.count.loss }}</span><span class="lbl">Losses</span></div>
+          <div class="count draw"><span class="num">{{ user.count.draw }}</span><span class="lbl">Draws</span></div>
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Ratings</h2>
+        {% if perfs %}
+          <table class="perfs">
+            <thead>
+              <tr><th>Variant</th><th>Rating</th><th>Games</th><th>Progress</th></tr>
+            </thead>
+            <tbody>
+              {% for perf in perfs %}
+                <tr>
+                  <td>{{ perf.label }}</td>
+                  <td class="rating">
+                    {{ perf.rating }}{% if perf.provisional %} <span class="prov">?</span>{% endif %}
+                  </td>
+                  <td>{{ perf.games }}</td>
+                  <td class="prog {% if perf.progress > 0 %}up{% elif perf.progress < 0 %}down{% endif %}">
+                    {% if perf.progress > 0 %}+{% endif %}{{ perf.progress }}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="muted">No rated games yet.</p>
+        {% endif %}
+      </section>
+
+      {% if chart %}
+      <section class="card">
+        <h2>{{ chart.name }} rating history</h2>
+        <p class="muted">
+          {{ chart.count }} days · current {{ chart.current }} · low {{ chart.min }} · high {{ chart.max }}
+        </p>
+        <svg class="sparkline" viewBox="0 0 800 160" preserveAspectRatio="none" role="img"
+             aria-label="{{ chart.name }} rating history sparkline">
+          <path d="{{ chart.path }}" fill="none" stroke="currentColor" stroke-width="2" />
+        </svg>
+      </section>
+      {% endif %}
+    {% endif %}
+  </main>
+
+  <footer class="footer">
+    Data from the <a href="https://lichess.org/api" target="_blank" rel="noopener">Lichess API</a>.
+  </footer>
+</body>
+</html>
