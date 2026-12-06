@@ -20,13 +20,18 @@
       -webkit-font-smoothing: antialiased;
     }
     .stats {
-      display: inline-flex;
+      display: flex;
+      flex-wrap: wrap;
       gap: 0.9em;
       padding: 0.25em 0.5em;
       align-items: baseline;
+      box-sizing: border-box;
+      max-width: 100%;
+      transform-origin: top left;
     }
     .stats.column {
       flex-direction: column;
+      flex-wrap: nowrap;
       gap: 0.35em;
       align-items: flex-start;
     }
@@ -71,12 +76,27 @@
       const jsonEndpoint = {{ json_endpoint | tojson }};
       const eventsEndpoint = {{ events_endpoint | tojson }};
       const refreshSeconds = {{ refresh }};
+      const autoFit = {{ 1 if fit else 0 }};
+
+      // Shrink the whole block (never enlarge) so it always fits the OBS source
+      // box, even when the row would otherwise run off the edge and get clipped.
+      function fitToBox() {
+        if (!autoFit) return;
+        const el = document.querySelector('.stats');
+        if (!el) return;
+        const w = el.scrollWidth;
+        const h = el.scrollHeight;
+        if (!w || !h) return;
+        const scale = Math.min(1, window.innerWidth / w, window.innerHeight / h);
+        el.style.transform = scale < 1 ? 'scale(' + scale + ')' : 'none';
+      }
 
       function apply(items) {
         for (const item of items) {
           const el = document.querySelector('[data-token="' + CSS.escape(item.token) + '"]');
           if (el) el.textContent = item.value;
         }
+        fitToBox();
       }
 
       async function pollOnce() {
@@ -109,6 +129,9 @@
       } else if (!window.EventSource) {
         setInterval(pollOnce, 30000);
       }
+
+      window.addEventListener('resize', fitToBox);
+      fitToBox();
     })();
   </script>
   {% endif %}

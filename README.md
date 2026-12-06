@@ -121,6 +121,7 @@ A token is either `<perf>_<field>` or a profile field.
 | `label`   | `1`           | `1` shows labels (`Blitz: 1761`), `0` shows value only   |
 | `refresh` | `0`           | Optional safety-net poll in seconds; `0` = live push only |
 | `hold`    | `1`           | Puzzle values held until a puzzle is completed; `0` = off |
+| `fit`     | `1`           | Auto-shrink so everything fits the source box; `0` = off  |
 | `bg`      | `transparent` | Page background (keep transparent for OBS)              |
 
 ### How updates work

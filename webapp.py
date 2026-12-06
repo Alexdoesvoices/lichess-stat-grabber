@@ -114,6 +114,7 @@ def _overlay_params(args) -> dict:
     return {
         "layout": layout,
         "show_label": args.get("label", "1") not in {"0", "false", "no"},
+        "fit": args.get("fit", "1") not in {"0", "false", "no"},
         "size": _int("size", 36, 8, 200),
         "refresh": _int("refresh", 0, 0, 3600),
         "color": args.get("color", "#ffffff"),
