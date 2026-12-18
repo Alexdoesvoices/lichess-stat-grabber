@@ -1,3 +1,6 @@
 [tasks.package]
 run = 'uv run pyinstaller main.py --name lichess-stat-grabber --onefile --specpath dist/spec --windowed --collect-all berserk --add-data "..\..\templates;templates" --add-data "..\..\static;static"'
 
+[tasks.upgrade]
+run = "uv sync --upgrade"
+
